@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#68152f">
+  <title>Treat Drop Dash</title>
+  <style>
+    @font-face {
+      font-family: "Costa Display";
+      src: url("assets/costa-display-regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Costa Display Wave";
+      src: url("assets/costa-display-wave-bold.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Costa Text";
+      src: url("assets/costa-text-regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Costa Text";
+      src: url("assets/costa-text-bold.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+    }
+    :root {
+      --wine: #68152f;
+      --wine-deep: #531025;
+      --cream: #f2e1d8;
+      --paper: #fffbf6;
+      --muted: #a06d7c;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+      padding: 18px;
+      background: #fff;
+      color: var(--wine);
+      font-family: "Costa Text", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible { outline: 3px solid #e8a65c; outline-offset: 4px; }
+    .shell {
+      container-type: inline-size;
+      position: relative;
+      width: min(100%, 540px);
+      height: min(960px, calc(100dvh - 36px));
+      min-height: 570px;
+      overflow: hidden;
+      border-radius: 22px;
+      background: var(--wine);
+      isolation: isolate;
+    }
+    .top {
+      position: absolute;
+      top: 5.2%;
+      left: 7%;
+      width: 86%;
+      z-index: 3;
+      text-align: center;
+      color: white;
+    }
+    .shell[data-stage="invite"] .top { top: 13.2%; }
+    .top h1 {
+      margin: 0;
+      font-family: "Costa Display", sans-serif;
+      font-size: clamp(20px, 5.1cqw, 30px);
+      font-weight: 400;
+      line-height: 1.18;
+    }
+    .progress {
+      display: flex;
+      gap: 1.7%;
+      width: 86%;
+      margin: 6% auto 0;
+    }
+    .progress span {
+      height: 6px;
+      flex: 1;
+      border-radius: 20px;
+      background: #a97585;
+      transition: background .35s;
+    }
+    .progress span.active { background: white; }
+    .top p {
+      margin: 5% 0 0;
+      font-size: clamp(12px, 2.45cqw, 16px);
+      font-weight: 400;
+    }
+    .invite {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      transition: opacity .35s, visibility .35s;
+    }
+    .invite-note {
+      position: absolute;
+      bottom: 32%;
+      width: 100%;
+      margin: 0;
+      text-align: center;
+      color: white;
+      font-size: clamp(14px, 2.8cqw, 21px);
+    }
+    .invite-card {
+      position: absolute;
+      left: 5.2%;
+      right: 5.2%;
+      bottom: 4.1%;
+      height: 24.5%;
+      min-height: 200px;
+      border-radius: 13px;
+      background: var(--cream);
+      text-align: center;
+      padding: 7% 5% 4%;
+    }
+    .invite-card h2, .stage-heading {
+      margin: 0;
+      font-family: "Costa Display Wave", sans-serif;
+      font-size: clamp(28px, 6cqw, 38px);
+      line-height: 1;
+      font-weight: 400;
+    }
+    .invite-card p {
+      margin: 4.8% auto 6%;
+      max-width: 380px;
+      font-size: clamp(15px, 3cqw, 20px);
+      line-height: 1.28;
+      font-weight: 400;
+    }
+    .primary {
+      min-height: 49px;
+      min-width: 195px;
+      padding: 12px 30px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--wine);
+      color: white;
+      font-weight: 800;
+      font-size: clamp(16px, 3cqw, 20px);
+      transition: transform .18s, background .18s;
+    }
+    .primary:hover { background: var(--wine-deep); transform: translateY(-2px); }
+    .intro-glider {
+      position: absolute;
+      z-index: 1;
+      width: 28%;
+      right: -3%;
+      bottom: 21.5%;
+      pointer-events: none;
+    }
+    .stage-glider {
+      position: absolute;
+      z-index: 4;
+      top: 61.5%;
+      left: 1.7%;
+      width: 27%;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .shell[data-stage="loading"] .stage-glider,
+    .shell[data-stage="ready"] .stage-glider { visibility: visible; }
+    .game-panel {
+      position: absolute;
+      left: 5.2%;
+      right: 5.2%;
+      top: 22.7%;
+      bottom: 4.1%;
+      border-radius: 13px;
+      background: var(--cream);
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity .35s, visibility .35s;
+    }
+    .shell:not([data-stage="invite"]) .invite { opacity: 0; visibility: hidden; }
+    .shell:not([data-stage="invite"]) .game-panel { visibility: visible; opacity: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud {
+      position: absolute;
+      z-index: 2;
+      top: 16px;
+      left: 19px;
+      right: 15px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .scorebox {
+      display: flex;
+      gap: 19px;
+      padding: 8px 13px;
+      border-radius: 13px;
+      background: #fffbf3dc;
+      box-shadow: 0 3px 14px #68152f0d;
+    }
+    .scorebox div { display: grid; gap: 1px; }
+    .scorebox small {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: #966474;
+    }
+    .scorebox strong { font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .hud-actions { display: flex; gap: 7px; pointer-events: auto; }
+    .icon-button {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      color: var(--wine);
+      background: #fffbf3e8;
+      box-shadow: 0 3px 14px #68152f0d;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .icon-button:disabled { opacity: .4; cursor: default; }
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 8% 7% 0;
+      background: linear-gradient(180deg, #f2e1d8 0%, #f2e1d8 18%, #f2e1d800 41%);
+      pointer-events: none;
+    }
+    .stage-overlay > * { pointer-events: auto; }
+    .stage-heading { font-size: clamp(27px, 5.7cqw, 37px); }
+    .stage-subtitle {
+      max-width: 370px;
+      margin: 5% 0 0;
+      font-size: clamp(15px, 3cqw, 20px);
+      line-height: 1.27;
+      font-weight: 400;
+    }
+    .loader {
+      width: 55%;
+      height: 6px;
+      margin-top: 9%;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #d9bfb9;
+    }
+    .loader span {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--wine);
+      transition: width .32s ease;
+    }
+    .hint-card {
+      width: min(100%, 350px);
+      margin-top: 9%;
+      padding: 18px 20px 20px;
+      border-radius: 18px;
+      background: #fffbf5ed;
+      box-shadow: 0 12px 35px #68152f1c;
+      text-align: left;
+    }
+    .hint-card strong {
+      display: block;
+      margin-bottom: 9px;
+      font-family: "Costa Display", sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+    }
+    .hint-card p { margin: 5px 0; font-size: 13px; line-height: 1.3; }
+    .hint-card b { color: var(--wine); }
+    .stage-overlay .primary { margin-top: 16px; }
+    .summary {
+      width: min(100%, 355px);
+      margin: auto 0;
+      padding: 26px 18px 28px;
+      border-radius: 20px;
+      background: #fffbf5f2;
+      box-shadow: 0 14px 45px #68152f24;
+    }
+    .summary h2 {
+      margin: 0 0 8px;
+      font-family: "Costa Display Wave", sans-serif;
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1;
+    }
+    .summary p { margin: 0; font-size: 15px; }
+    .summary-stats {
+      display: flex;
+      justify-content: center;
+      gap: 45px;
+      margin: 22px auto 8px;
+    }
+    .summary-stats div { display: grid; gap: 2px; }
+    .summary-stats small { color: #996f7b; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .summary-stats strong { font-size: 38px; line-height: 1; }
+    .remote {
+      position: absolute;
+      z-index: 5;
+      width: clamp(144px, 31cqw, 170px);
+      aspect-ratio: 1;
+      left: 50%;
+      bottom: 0.6%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: #fffaf6f2;
+      box-shadow: 0 3px 15px #68152f18;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity .25s, visibility .25s;
+      touch-action: none;
+    }
+    .shell[data-stage="ready"] .remote,
+    .shell[data-stage="playing"] .remote,
+    .shell[data-stage="paused"] .remote { visibility: visible; opacity: 1; }
+    .remote::after {
+      content: "";
+      position: absolute;
+      inset: 29%;
+      border: 4px solid var(--cream);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .remote button {
+      position: absolute;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 38%;
+      height: 38%;
+      border: 0;
+      background: transparent;
+      color: var(--wine);
+      touch-action: none;
+    }
+    .remote button::before {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-top: 3px solid currentColor;
+      border-left: 3px solid currentColor;
+      transform: rotate(45deg);
+      border-radius: 2px;
+    }
+    .remote button:active, .remote button.pressed { color: #bd6774; }
+    .remote .up { top: 0; left: 31%; }
+    .remote .down { bottom: 0; left: 31%; }
+    .remote .left { top: 31%; left: 0; }
+    .remote .right { top: 31%; right: 0; }
+    .remote .down::before { transform: rotate(225deg); }
+    .remote .left::before { transform: rotate(-45deg); }
+    .remote .right::before { transform: rotate(135deg); }
+    .remote .up::after, .remote .down::after, .remote .left::after, .remote .right::after {
+      content: "";
+      position: absolute;
+      width: 34%;
+      height: 2px;
+      background: var(--cream);
+    }
+    .remote .up::after { bottom: 3px; transform: rotate(45deg); left: -7px; }
+    .remote .down::after { top: 3px; transform: rotate(45deg); right: -7px; }
+    .remote .left::after { right: 3px; bottom: -7px; transform: rotate(45deg); }
+    .remote .right::after { left: 3px; top: -7px; transform: rotate(45deg); }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .invite-card h2 { font-size: clamp(22px, 5.2cqw, 28px); }
+      .intro-glider { right: -6%; }
+    }
+    @media (min-width: 700px) and (min-height: 1200px) {
+      body { padding: 40px; }
+      .intro-glider { bottom: 20%; right: -3%; }
+      .stage-glider { width: 25%; }
+      .shell {
+        width: min(calc(100vw - 80px), calc((100dvh - 90px) * .55));
+        height: calc(100dvh - 90px);
+        border-radius: 2.2cqw;
+      }
+      .top h1 { font-size: 5.1cqw; }
+      .top p { font-size: 2.45cqw; }
+      .progress span { height: .65cqw; }
+      .invite-note { font-size: 3cqw; }
+      .invite-card, .game-panel { border-radius: 1.4cqw; }
+      .invite-card h2 { font-size: 6cqw; }
+      .invite-card p { max-width: 72cqw; font-size: 3cqw; }
+      .primary { min-height: 9cqw; min-width: 36cqw; font-size: 3cqw; }
+      .stage-heading { font-size: 5.7cqw; }
+      .stage-subtitle { max-width: 72cqw; font-size: 3cqw; }
+      .hint-card, .summary { width: min(100%, 70cqw); border-radius: 2cqw; }
+      .hint-card { padding: 3cqw 4cqw; }
+      .hint-card strong { font-size: 3cqw; }
+      .hint-card p { font-size: 2.6cqw; }
+      .summary h2 { font-size: 6cqw; }
+      .summary p { font-size: 3cqw; }
+      .summary-stats small { font-size: 2.2cqw; }
+      .summary-stats strong { font-size: 7cqw; }
+      .hud { top: 3cqw; left: 3.5cqw; right: 3cqw; }
+      .scorebox { gap: 3.5cqw; padding: 1.5cqw 2.5cqw; }
+      .scorebox small { font-size: 1.9cqw; }
+      .scorebox strong { font-size: 4.5cqw; }
+      .hud-actions { gap: 1.3cqw; }
+      .icon-button { width: 7.5cqw; height: 7.5cqw; font-size: 3.5cqw; }
+      .remote { width: 31cqw; }
+      .remote button::before { width: 3cqw; height: 3cqw; border-width: .5cqw; }
+      .remote::after { border-width: .8cqw; }
+    }
+    @media (max-height: 700px) {
+      .shell { min-height: 0; }
+      .top { top: 3.5%; }
+      .progress { margin-top: 3%; }
+      .top p { margin-top: 2.5%; }
+      .game-panel { top: 20%; }
+      .invite-card { height: 30%; }
+      .invite-note { bottom: 35%; }
+      .hint-card { margin-top: 5%; padding: 12px 16px; }
+      .stage-overlay { padding-top: 5%; }
+      .shell[data-stage="ready"] .remote { visibility: hidden; opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="shell" data-stage="invite">
+    <header class="top">
+      <h1>Your drink is being crafted</h1>
+      <div class="progress" id="order-progress" aria-label="Order progress, step one of four">
+        <span class="active"></span><span></span><span></span><span></span>
+      </div>
+      <p id="order-status">Getting Everything Ready</p>
+    </header>
+
+    <section class="invite" aria-label="Treat Drop Dash invitation">
+      <p class="invite-note">Fancy a quick game while you wait?</p>
+      <div class="invite-card">
+        <h2>TREAT DROP DASH</h2>
+        <p>Help our barista fly through the clouds and see how far you can go.</p>
+        <button class="primary" id="play-now" type="button">Play Now</button>
+      </div>
+      <img class="intro-glider" src="assets/paraglider.png" alt="" draggable="false">
+    </section>
+
+    <section class="game-panel" id="game-panel" aria-label="Treat Drop Dash game">
+      <canvas id="game" aria-label="Paraglider flying between clouds"></canvas>
+      <div class="hud" id="hud" hidden>
+        <div class="scorebox">
+          <div><small>Score</small><strong id="score">0</strong></div>
+          <div><small>Best</small><strong id="best">0</strong></div>
+        </div>
+        <div class="hud-actions">
+          <button class="icon-button" id="mute" type="button" aria-label="Mute sound" title="Mute sound">♪</button>
+          <button class="icon-button" id="pause" type="button" aria-label="Pause game" title="Pause game">Ⅱ</button>
+        </div>
+      </div>
+      <div class="stage-overlay" id="loading" hidden>
+        <h2 class="stage-heading">TREAT DROP DASH</h2>
+        <p class="stage-subtitle">Help our barista fly through the clouds and see how far you can go.</p>
+        <div class="loader" aria-label="Loading game"><span id="load-bar"></span></div>
+        <p class="stage-subtitle" id="load-caption" role="status">Finding a little lift...</p>
+      </div>
+      <div class="stage-overlay" id="ready" hidden>
+        <h2 class="stage-heading">TREAT DROP DASH</h2>
+        <p class="stage-subtitle">Collect the little things along the way.</p>
+        <div class="hint-card">
+          <strong>How to play</strong>
+          <p>Catch beans for <b>+2 points</b> each.</p>
+          <p>Every 8 beans, catch a treat for <b>+10 points</b>.</p>
+          <p><b>↑ / ↓</b> Tap or hold for a gentle lift.</p>
+          <p><b>←</b> Glide down &nbsp;·&nbsp; <b>→</b> Speed up. Avoid clouds and trees!</p>
+        </div>
+        <button class="primary" id="start-flying" type="button">Start Flying</button>
+      </div>
+      <div class="stage-overlay" id="paused" hidden>
+        <div class="summary">
+          <h2>Taking a breather</h2>
+          <p>Your barista is floating right here.</p>
+          <button class="primary" id="resume" type="button">Keep Flying</button>
+        </div>
+      </div>
+      <div class="stage-overlay" id="over" hidden>
+        <div class="summary">
+          <h2>Cloud bump!</h2>
+          <p>Every flight is a fresh start.</p>
+          <div class="summary-stats">
+            <div><small>Score</small><strong id="final-score">0</strong></div>
+            <div><small>Best</small><strong id="final-best">0</strong></div>
+          </div>
+          <button class="primary" id="again" type="button">Play Again</button>
+        </div>
+      </div>
+    </section>
+    <img class="stage-glider" src="assets/paraglider.png" alt="" draggable="false">
+    <nav class="remote" aria-label="Flight controls">
+      <button class="up" type="button" data-control="up" aria-label="Lift upward"></button>
+      <button class="left" type="button" data-control="left" aria-label="Glide downward"></button>
+      <button class="right" type="button" data-control="right" aria-label="Accelerate"></button>
+      <button class="down" type="button" data-control="down" aria-label="Gentle lift"></button>
+    </nav>
+  </main>
+  <script>
+    (() => {
+      // Tuning values are in logical canvas pixels and seconds.
+      const TUNE = {
+        gravity: 175,
+        liftImpulse: 96,
+        gentleLiftImpulse: 72,
+        glideGravityMultiplier: 1.55,
+        maxFallSpeed: 175,
+        gapSize: 220,
+        gapVariance: 36,
+        treeTopMinRatio: .56,
+        treeTopMaxRatio: .78,
+        minTreeStepRatio: .1,
+        scrollSpeed: 98,
+        acceleratedSpeedMultiplier: 1.55,
+        hitboxForgiveness: 10,
+        obstacleSpacing: 295,
+        obstacleWidth: 180,
+        beanSpacing: 100,
+        beansPerTreat: 8,
+        beanPoints: 2,
+        treatPoints: 10,
+        repeatLiftSeconds: 0.29
+      };
+      const WIDTH = 430;
+      const SCORE_STORAGE_KEY = "treat-drop-dash-best-v2";
+      const TREAT_TYPES = ["latte", "croissant", "lemonCake"];
+      const $ = (id) => document.getElementById(id);
+      const shell = $("shell");
+      const panel = $("game-panel");
+      const canvas = $("game");
+      const ctx = canvas.getContext("2d");
+      const artwork = {
+        glider: "assets/paraglider.png",
+        cloud2: "assets/cloud-2.png",
+        cloud3: "assets/cloud-3.png",
+        cloud4: "assets/cloud-4.png",
+        tree: "assets/tree.png",
+        bean: "assets/bean.png",
+        latte: "assets/latte.png",
+        croissant: "assets/croissant.png",
+        lemonCake: "assets/lemon-cake.png"
+      };
+      const overlays = ["loading", "ready", "paused", "over"];
+      const held = { up: false, down: false, left: false, right: false };
+      let stage = "invite";
+      let height = 680;
+      let lastTime = 0;
+      let time = 0;
+      let score = 0;
+      let best = 0;
+      let muted = false;
+      let audioContext;
+      let obstacles = [];
+      let collectibles = [];
+      let beansScheduled = 0;
+      let treatIndex = 0;
+      let liftTimer = 0;
+      let player = { y: 0, vy: 0, tilt: 0 };
+
+      try {
+        best = Number(localStorage.getItem(SCORE_STORAGE_KEY)) || 0;
+      } catch (error) {
+        console.warn("Best score could not be read from local storage.", error);
+      }
+      $("best").textContent = best;
+
+      const orderSteps = [
+        { at: 0, label: "Getting Everything Ready" },
+        { at: 30, label: "Grinding Your Beans" },
+        { at: 45, label: "Brewing Your Crafted Drink" },
+        { at: 60, label: "Adding Final Touches" }
+      ];
+      const orderStartedAt = Date.now();
+      const orderProgress = $("order-progress");
+      const orderBars = [...orderProgress.children];
+      function updateOrderProgress() {
+        const elapsed = (Date.now() - orderStartedAt) / 1000;
+        const index = orderSteps.findLastIndex((step) => elapsed >= step.at);
+        $("order-status").textContent = orderSteps[index].label;
+        orderProgress.setAttribute("aria-label", `Order progress, step ${index + 1} of four`);
+        orderBars.forEach((bar, barIndex) => bar.classList.toggle("active", barIndex <= index));
+      }
+      updateOrderProgress();
+      setInterval(updateOrderProgress, 1000);
+
+      function setStage(next) {
+        stage = next;
+        shell.dataset.stage = next;
+        overlays.forEach((id) => { $(id).hidden = id !== next; });
+        $("hud").hidden = next === "invite" || next === "loading";
+        $("pause").disabled = next !== "playing" && next !== "paused";
+        $("pause").textContent = next === "paused" ? "▶" : "Ⅱ";
+        $("pause").setAttribute("aria-label", next === "paused" ? "Resume game" : "Pause game");
+        for (const key of Object.keys(held)) held[key] = false;
+        document.querySelectorAll(".remote button").forEach((button) => button.classList.remove("pressed"));
+      }
+
+      function resize() {
+        const bounds = panel.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        height = WIDTH * bounds.height / bounds.width;
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = Math.round(bounds.width * dpr);
+        canvas.height = Math.round(bounds.height * dpr);
+        ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / height, 0, 0);
+        if (stage === "loading" || stage === "ready") {
+          player.y = height * (stage === "ready" ? .69 : .51);
+        }
+      }
+      new ResizeObserver(resize).observe(panel);
+
+      function sound(kind) {
+        if (muted) return;
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        if (!audioContext) audioContext = new Audio();
+        if (audioContext.state === "suspended") audioContext.resume();
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const tones = { lift: [310, 450, .11], point: [540, 800, .22], bump: [215, 90, .28] };
+        const [from, to, duration] = tones[kind];
+        oscillator.type = kind === "bump" ? "triangle" : "sine";
+        oscillator.frequency.setValueAtTime(from, now);
+        oscillator.frequency.exponentialRampToValueAtTime(to, now + duration);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(.075, now + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration + .01);
+      }
+
+      function loadArtwork() {
+        return Promise.all(Object.entries(artwork).map(([name, path]) => new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => {
+            artwork[name] = image;
+            resolve();
+          };
+          image.onerror = () => reject(new Error(`Could not load ${path}`));
+          image.src = path;
+        })));
+      }
+
+      function drawAsset(name, x, y, width, opacity = 1) {
+        const image = artwork[name];
+        if (!(image instanceof HTMLImageElement)) return;
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(image, x, y, width, width * image.naturalHeight / image.naturalWidth);
+        ctx.globalAlpha = 1;
+      }
+
+      function drawObstacles(obstacle) {
+        drawAsset("cloud4", obstacle.x + obstacle.smallShift, obstacle.cloudBottom - 112, 70);
+        drawAsset("cloud2", obstacle.x + obstacle.cloudShift, obstacle.cloudBottom - 36, 159);
+
+        const treeWidth = 155;
+        const treeHeight = treeWidth * 674 / 511;
+        const treeX = obstacle.x + 10;
+        const trunkX = treeX + treeWidth * 233 / 511;
+        const trunkTop = obstacle.treeTop + treeHeight - 8;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(trunkX, trunkTop, treeWidth * 44 / 511, height - trunkTop);
+        drawAsset("tree", treeX, obstacle.treeTop, treeWidth);
+      }
+
+      function drawGlider(x, y, tilt, sway) {
+        if (!(artwork.glider instanceof HTMLImageElement)) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        drawAsset("glider", -65, -62 + sway, 130);
+        ctx.restore();
+      }
+
+      function drawCollectible(item) {
+        const image = artwork[item.type];
+        if (!(image instanceof HTMLImageElement)) return;
+        const width = item.type === "bean" ? 34 : 72;
+        const imageHeight = width * image.naturalHeight / image.naturalWidth;
+        ctx.save();
+        ctx.shadowColor = "#68152f40";
+        ctx.shadowBlur = 10;
+        drawAsset(item.type, item.x - width / 2,
+          item.y - imageHeight / 2 + Math.sin(time * 4 + item.phase) * 2, width);
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, WIDTH, height);
+        if (stage === "loading" || stage === "ready") {
+          const ambientX = (start, speed, width) => {
+            const span = WIDTH + width + 40;
+            return ((start - time * speed + width + 20) % span + span) % span - width - 20;
+          };
+          drawAsset("cloud2", ambientX(80, 8, 205), height * .29, 205);
+          drawAsset("cloud3", ambientX(210, 6, 205), height * .7, 205);
+          drawAsset("cloud4", ambientX(400, 5, 70), height * .51, 70);
+          drawAsset("cloud4", ambientX(65, 4, 65), height * .82, 65);
+        }
+        obstacles.forEach(drawObstacles);
+        collectibles.forEach(drawCollectible);
+        if (stage === "playing" || stage === "paused" || stage === "over") {
+          drawGlider(WIDTH * .25, player.y || height * .51, player.tilt, Math.sin(time * 3) * 2);
+        }
+      }
+
+      function addCollectibles(obstacle) {
+        for (let slot = 0; slot < 3; slot++) {
+          const isTreat = beansScheduled === TUNE.beansPerTreat;
+          const type = isTreat ? TREAT_TYPES[treatIndex++ % TREAT_TYPES.length] : "bean";
+          beansScheduled = isTreat ? 0 : beansScheduled + 1;
+          collectibles.push({
+            type,
+            x: obstacle.x + 10 + slot * TUNE.beanSpacing,
+            y: (obstacle.cloudBottom + obstacle.treeTop) / 2 + [0, -17, 16][slot],
+            phase: slot
+          });
+        }
+      }
+
+      function addObstacle(x) {
+        const previous = obstacles.at(-1);
+        let treeTop = height * (previous ?
+          TUNE.treeTopMinRatio + Math.random() * (TUNE.treeTopMaxRatio - TUNE.treeTopMinRatio) : .65);
+        if (previous && Math.abs(treeTop - previous.treeTop) < height * TUNE.minTreeStepRatio) {
+          treeTop = height * (previous.treeTop / height < (TUNE.treeTopMinRatio + TUNE.treeTopMaxRatio) / 2 ?
+            TUNE.treeTopMaxRatio : TUNE.treeTopMinRatio);
+        }
+        const gap = TUNE.gapSize + (Math.random() - .5) * TUNE.gapVariance;
+        const obstacle = {
+          x,
+          treeTop,
+          cloudBottom: treeTop - gap,
+          cloudShift: (Math.random() - .5) * 24,
+          smallShift: 15 + Math.random() * 95
+        };
+        obstacles.push(obstacle);
+        addCollectibles(obstacle);
+      }
+
+      function reset() {
+        resize();
+        score = 0;
+        $("score").textContent = "0";
+        player = { y: height * .51, vy: 0, tilt: 0 };
+        obstacles = [];
+        collectibles = [
+          { type: "bean", x: WIDTH * .72, y: height * .51, phase: 0 },
+          { type: "bean", x: WIDTH + 35, y: height * .51, phase: 1 }
+        ];
+        beansScheduled = collectibles.length;
+        treatIndex = 0;
+        addObstacle(WIDTH + 100);
+        addObstacle(WIDTH + 100 + TUNE.obstacleSpacing);
+        liftTimer = 0;
+        setStage("playing");
+      }
+
+      function lift(gentle = false) {
+        if (stage !== "playing") return;
+        player.vy = Math.max(-150, player.vy - (gentle ? TUNE.gentleLiftImpulse : TUNE.liftImpulse));
+        liftTimer = TUNE.repeatLiftSeconds;
+        sound("lift");
+      }
+
+      function gameOver() {
+        if (stage !== "playing") return;
+        sound("bump");
+        $("final-score").textContent = score;
+        $("final-best").textContent = best;
+        setStage("over");
+      }
+
+      function collect(item) {
+        score += item.type === "bean" ? TUNE.beanPoints : TUNE.treatPoints;
+        $("score").textContent = score;
+        sound("point");
+        if (score > best) {
+          best = score;
+          $("best").textContent = best;
+          try {
+            localStorage.setItem(SCORE_STORAGE_KEY, String(best));
+          } catch (error) {
+            console.warn("Best score could not be saved to local storage.", error);
+          }
+        }
+      }
+
+      function update(dt) {
+        if (stage !== "playing") return;
+        liftTimer -= dt;
+        if (liftTimer <= 0 && (held.up || held.down)) lift(!held.up);
+        const gravity = TUNE.gravity * (held.left ? TUNE.glideGravityMultiplier : 1);
+        player.vy = Math.min(TUNE.maxFallSpeed, player.vy + gravity * dt);
+        player.y += player.vy * dt;
+        const targetTilt = Math.max(-.19, Math.min(.25, player.vy / 570));
+        player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 5);
+        const speed = (TUNE.scrollSpeed + Math.min(score, 15) * 1.2) *
+          (held.right ? TUNE.acceleratedSpeedMultiplier : 1);
+        const px = WIDTH * .25;
+        const halfWidth = 25 - TUNE.hitboxForgiveness;
+        const halfHeight = 32 - TUNE.hitboxForgiveness;
+        obstacles.forEach((obstacle) => { obstacle.x -= speed * dt; });
+        collectibles.forEach((item) => {
+          item.x -= speed * dt;
+          const reachX = item.type === "bean" ? 27 : 38;
+          const reachY = item.type === "bean" ? 29 : 41;
+          if (Math.abs(item.x - px) < reachX && Math.abs(item.y - player.y) < reachY) {
+            item.collected = true;
+            collect(item);
+          }
+        });
+        collectibles = collectibles.filter((item) => !item.collected && item.x > -45);
+        obstacles = obstacles.filter((obstacle) => obstacle.x > -TUNE.obstacleWidth - 30);
+        if (obstacles.at(-1).x < WIDTH + 100) {
+          addObstacle(obstacles.at(-1).x + TUNE.obstacleSpacing);
+        }
+        if (player.y - halfHeight < 12 || player.y + halfHeight > height - 12) {
+          gameOver();
+          return;
+        }
+        for (const obstacle of obstacles) {
+          const cloudX = obstacle.x + obstacle.cloudShift;
+          const smallX = obstacle.x + obstacle.smallShift;
+          const inCloud = px + halfWidth > cloudX + 8 &&
+            px - halfWidth < cloudX + 151 &&
+            player.y + halfHeight > obstacle.cloudBottom - 32 &&
+            player.y - halfHeight < obstacle.cloudBottom - 4;
+          const inSmallCloud = px + halfWidth > smallX + 5 &&
+            px - halfWidth < smallX + 65 &&
+            player.y + halfHeight > obstacle.cloudBottom - 107 &&
+            player.y - halfHeight < obstacle.cloudBottom - 89;
+          const inTreeCrown = px + halfWidth > obstacle.x + 25 &&
+            px - halfWidth < obstacle.x + 150 &&
+            player.y + halfHeight > obstacle.treeTop + 7 &&
+            player.y - halfHeight < obstacle.treeTop + 112;
+          const inTrunk = px + halfWidth > obstacle.x + 77 &&
+            px - halfWidth < obstacle.x + 99 &&
+            player.y + halfHeight > obstacle.treeTop + 112;
+          if (inCloud || inSmallCloud || inTreeCrown || inTrunk) {
+            gameOver();
+            break;
+          }
+        }
+      }
+
+      function frame(timestamp) {
+        const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, .04);
+        lastTime = timestamp;
+        if (stage !== "paused") time += dt;
+        update(dt);
+        if (stage !== "invite") draw();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      $("play-now").addEventListener("click", () => {
+        setStage("loading");
+        resize();
+        player.y = height * .51;
+        const captions = ["Finding a little lift...", "Clearing the cloud lane...", "Ready for takeoff!"];
+        const bar = $("load-bar");
+        bar.style.width = "0%";
+        captions.forEach((caption, index) => {
+          setTimeout(() => {
+            if (stage !== "loading") return;
+            $("load-caption").textContent = caption;
+            bar.style.width = `${(index + 1) * 33.4}%`;
+          }, index * 650 + 100);
+        });
+        Promise.all([
+          loadArtwork(),
+          new Promise((resolve) => setTimeout(resolve, 2300))
+        ]).then(() => {
+          if (stage === "loading") {
+            player.y = height * .69;
+            setStage("ready");
+          }
+        }).catch((error) => {
+          console.error(error);
+          $("load-caption").textContent = "Artwork could not load. Reload to try again.";
+          bar.style.width = "0%";
+        });
+      });
+      $("start-flying").addEventListener("click", reset);
+      $("again").addEventListener("click", reset);
+      $("resume").addEventListener("click", () => setStage("playing"));
+      $("pause").addEventListener("click", () => {
+        if (stage === "playing") setStage("paused");
+        else if (stage === "paused") setStage("playing");
+      });
+      $("mute").addEventListener("click", () => {
+        muted = !muted;
+        $("mute").textContent = muted ? "♪̸" : "♪";
+        $("mute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+        $("mute").title = muted ? "Unmute sound" : "Mute sound";
+      });
+
+      function press(control) {
+        if (stage !== "playing") return;
+        if (!held[control]) {
+          held[control] = true;
+          if (control === "up" || control === "down") lift(control === "down");
+        }
+        document.querySelector(`[data-control="${control}"]`).classList.add("pressed");
+      }
+      function release(control) {
+        held[control] = false;
+        document.querySelector(`[data-control="${control}"]`).classList.remove("pressed");
+      }
+      document.querySelectorAll(".remote button").forEach((button) => {
+        const control = button.dataset.control;
+        button.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          press(control);
+        });
+        button.addEventListener("pointerup", () => release(control));
+        button.addEventListener("pointercancel", () => release(control));
+        button.addEventListener("lostpointercapture", () => release(control));
+      });
+      const keyControls = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Space: "up" };
+      window.addEventListener("keydown", (event) => {
+        if (keyControls[event.code] || event.code === "KeyP" || event.code === "KeyM") event.preventDefault();
+        if (event.repeat) return;
+        if (event.code === "KeyP") {
+          if (stage === "playing") setStage("paused");
+          else if (stage === "paused") setStage("playing");
+        } else if (event.code === "KeyM") {
+          $("mute").click();
+        } else if (event.code === "Space" && stage === "over") {
+          reset();
+        } else if (event.code === "Space" && stage === "ready") {
+          reset();
+        } else if (keyControls[event.code]) {
+          press(keyControls[event.code]);
+        }
+      });
+      window.addEventListener("keyup", (event) => {
+        if (keyControls[event.code]) release(keyControls[event.code]);
+      });
+      window.addEventListener("blur", () => {
+        if (stage === "playing") setStage("paused");
+      });
+    })();
+  </script>
+</body>
+</html>
